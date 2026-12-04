@@ -1,0 +1,37 @@
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let snapshot,networkState,selected='',dirty=false,busy=false,lastId='',expiresAt=0,lastNotice='';
+const labels={scheduled:'准备应用配置',applying:'正在重新连接网卡',applied:'实际参数已核验，等待确认',rolling_back:'正在恢复原配置',rollback_failed:'恢复未完成，请检查网线或重新连接'};
+function note(text,error=false){$('#notice').hidden=!text;$('#notice').textContent=text;$('#notice').className=error?'error':'success'}
+async function api(path,data){const token=document.cookie.split('; ').find(s=>s.startsWith('edge_xsrf='));const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:{'Content-Type':'application/json','X-XSRFToken':decodeURIComponent((token||'=').split('=').slice(1).join('='))},body:data===undefined?undefined:JSON.stringify(data)});if(response.status===401){location.href='/login?next='+encodeURIComponent('/device');throw Error('请重新登录')}const value=await response.json();if(!response.ok)throw Error(value.error||'操作失败');return value}
+function rows(items){return items.map(([name,value])=>`<dt>${esc(name)}</dt><dd>${esc(value||'未设置')}</dd>`).join('')}
+function current(){return networkState?.devices.find(d=>d.name===selected)}
+function fillForm(){const d=current(),a=d?.addresses[0];$('#net-ip').value=a?.ip||'';$('#net-mask').value=a?.netmask||'';$('#net-gateway').value=d?.gateway||'';$('#net-dns').value=(d?.dns||[]).join(' ')}
+function renderNetwork(){
+ const d=current(),a=d?.addresses[0];$('#current-ip').textContent=a?.ip||'暂无 IPv4 地址';$('#address-caption').textContent=d?`${d.name} · ${d.mac||''}`:'请选择网卡';$('#link-state').textContent=d?.connected?'网线已连接':'网线未连接';$('#link-state').className='badge '+(d?.connected?'green':'gray');
+ $('#effective').innerHTML=rows([['IP 地址',a?.ip],['子网掩码',a?.netmask],['前缀长度',a?'/'+a.prefix:''],['默认网关',d?.gateway],['DNS 服务器',d?.dns?.join('、')],['解析服务 DNS',d?.resolved_dns?.join('、')]]);
+ $('#copy-address').disabled=!a;$('#network-fields').disabled=busy||!snapshot?.admin||!d?.connected||d?.kind==='wifi'||!!networkState.pending;
+ $('#permission').textContent=snapshot?.admin?(d?.kind==='wifi'?'无线 IP 由路由器分配，请点击“配置 Wi-Fi”连接路由器。':d?.connected?'修改后将写入系统连接配置，并核验实际生效值。':'请先连接网线，才能应用和验证配置。'):'当前为查看权限，网络配置由管理员修改。';
+ const p=networkState.pending;$('#pending-panel').hidden=!p;
+ if(p){if(p.id!==lastId){lastId=p.id;expiresAt=Date.now()+p.remaining_seconds*1000}else expiresAt=Date.now()+p.remaining_seconds*1000;
+  $('#pending-text').textContent=(labels[p.phase]||p.phase)+' · 剩余 '+Math.max(0,Math.round((expiresAt-Date.now())/1000))+' 秒 · 目标 '+p.target.ip+' / '+p.target.netmask;
+  $('#checks').innerHTML=(p.verification?.checks||[]).map(c=>`<li class="${c.ok?'passed':'failed'}">${c.ok?'✓':'✕'} ${esc(c.label)}</li>`).join('');
+  $('#new-address').href='https://'+p.target.ip+'/device#network';$('#original-address').hidden=!p.original_url;$('#original-address').href=p.original_url||'#';
+  $('#confirm-network').disabled=busy||!snapshot.admin||p.phase!=='applied'||!p.verification?.ok||location.hostname!==p.target.ip;
+  $('#rollback-network').disabled=busy||!snapshot.admin;
+ }else if(networkState.last?.message&&!busy){const key=networkState.last.id+':'+networkState.last.status;if(key!==lastNotice){lastNotice=key;note(networkState.last.message,networkState.last.status==='rollback_failed')}}
+}
+async function refresh(){try{[snapshot,networkState]=await Promise.all([api('state'),api('network')]);$('#who').textContent=snapshot.user;const d=snapshot.device;
+ const capacity=n=>Number.isFinite(n)&&n>0?(n/1024**3).toFixed(2)+' GB':'未读取';
+ const hw=d.hardware_info||{},firmware=String(d.versions?.['firmware/version.info']||'').match(/^Version\s*=\s*(.+)$/m)?.[1];
+ $('#system-info').innerHTML=rows([['主机名',d.hostname],['运行时间',Number.isFinite(d.uptime)?Math.floor(d.uptime/86400)+' 天 '+Math.floor(d.uptime%86400/3600)+' 小时 '+Math.floor(d.uptime%3600/60)+' 分':'未读取'],['操作系统',d.os],['产品型号',hw.board_model||d.model],['NPU 固件版本',firmware||'未读取'],['NPU 芯片版本',d.npu_chip_version||'未读取'],['NPU 驱动版本',d.driver_version||'未读取'],['CPU 厂商',d.cpu_vendor||'未识别'],['CPU 型号',d.cpu_model||'未识别'],['CPU 描述',d.cpu_description||'未读取'],['内存总容量',capacity(d.memory_physical_total)+(d.shared_memory?' · CPU/NPU 共享':'')],['内存类型',d.memory_type||'未读取'],['系统可见内存',capacity(d.memory_total)],['NPU 厂商',d.npu_vendor],['NPU 型号',d.npu_model||'未读取'],['NPU 算力',Number.isFinite(d.nominal_tops)?d.nominal_tops+' TOPS':'未配置'],['NPU DDR 总容量',capacity(d.npu_ddr_total)+(d.shared_memory?' · 与系统共享，不另行叠加':'')],['NPU 驱动管理容量',capacity(d.npu_ddr_available)],['NPU 内存实时占用',Number.isFinite(d.npu_memory_used)&&d.npu_memory_total>0?capacity(d.npu_memory_used)+' / '+capacity(d.npu_memory_total)+'（'+Math.round(d.npu_memory_used/d.npu_memory_total*100)+'%，含系统缓存）':'未读取']]);
+ $('#cpu-info').innerHTML=rows([['CPU 型号识别依据',hw.cpu_identification_source||'未读取'],['内核厂商标识',hw.cpu_implementer||'未读取'],['内核 CPU Part',hw.cpu_part||'未读取'],['内核 CPU Revision',hw.cpu_revision||'未读取'],...(d.cpu_info||[]).filter(x=>/Vendor ID|Model name|Architecture|CPU\(s\)|厂商|型号|架构/.test(x.field)).map(x=>[x.field,x.data])])+(hw.cpu_spec_url==='https://www.hiascend.com/developer/devboard'?'<dt>CPU 规格来源</dt><dd><a href="https://www.hiascend.com/developer/devboard" target="_blank" rel="noopener">昇腾官方产品规格</a></dd>':'');$('#versions').innerHTML=versionInfo(d.versions);
+ const previous=selected;if(!networkState.devices.some(d=>d.name===selected))selected=networkState.devices[0]?.name||'';
+ $('#nic').innerHTML=networkState.devices.map(d=>`<option value="${esc(d.name)}" ${d.name===selected?'selected':''}>${esc(d.name)} · ${d.connected?'已连接':'未连接'}</option>`).join('');
+ if(!dirty||previous!==selected)fillForm();renderNetwork();
+ }catch(error){note('暂时无法读取设备：'+error.message+'。如果正在切换 IP，请使用新地址打开本页核验。',true)}}
+$('#nic').onchange=()=>{selected=$('#nic').value;dirty=false;fillForm();renderNetwork()};$('#network-form').oninput=()=>{dirty=true};
+$('#copy-address').onclick=async()=>{try{await navigator.clipboard.writeText('https://'+current().addresses[0].ip+'/');note('设备访问地址已复制')}catch(_){note('访问地址：https://'+current().addresses[0].ip+'/')}};
+$('#network-form').onsubmit=async event=>{event.preventDefault();if(busy)return;busy=true;renderNetwork();try{const result=await api('network/apply',{device:selected,ip:$('#net-ip').value.trim(),netmask:$('#net-mask').value.trim(),gateway:$('#net-gateway').value.trim(),dns:$('#net-dns').value.trim(),confirm:'修改网络配置'});networkState.pending={id:'submitted',phase:'scheduled',target:result.target,original_url:result.original_url,remaining_seconds:result.confirmation_seconds};note('配置已提交。请打开 '+result.url+'，重新登录后确认实际参数。');$('#pending-panel').hidden=false;$('#new-address').href=result.url;await refresh()}catch(error){note(error.message,true)}finally{busy=false;renderNetwork()}};
+$('#confirm-network').onclick=async()=>{if(busy)return;busy=true;renderNetwork();try{await api('network/confirm',{});dirty=false;note('网络配置已核验并确认保留');await refresh()}catch(error){note(error.message,true)}finally{busy=false;renderNetwork()}};
+$('#rollback-network').onclick=async()=>{if(busy)return;const original=networkState.pending?.original_url||'原 IP 地址';busy=true;renderNetwork();note('正在恢复原配置。连接断开后请打开 '+original);try{await api('network/rollback',{});note('已恢复原配置，请打开 '+original)}catch(error){note('恢复时连接可能已切换，请打开 '+original+' 核对。'+error.message,true)}finally{busy=false;renderNetwork()}};
+refresh();setInterval(refresh,5000);

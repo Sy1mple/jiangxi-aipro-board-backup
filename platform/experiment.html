@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验工作区 · 边缘侧教学实验平台</title>
+<style>
+:root{--ink:#18273f;--muted:#6f7f96;--line:#e4eaf2;--blue:#2467eb;--navy:#10233f}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:13px/1.55 'Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif;color:var(--ink);background:#f3f6fb;display:flex;flex-direction:column;overflow:hidden}
+button,a{font:inherit}a{text-decoration:none}
+/* 顶栏 */
+.bar{flex-shrink:0;height:52px;background:var(--navy);color:white;display:flex;align-items:center;gap:14px;padding:0 14px 0 10px}
+.back{color:#c9d6ea;padding:6px 10px;border-radius:6px;white-space:nowrap}.back:hover{background:#233854;color:white}
+.divider{width:1px;height:22px;background:#2c4466}
+.info{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px}
+#name{font-size:15px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}
+#status{font-size:12px;color:#a4b6d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.actions{display:flex;align-items:center;gap:8px}
+.bar button{border:1px solid #34506f;background:transparent;color:#dce6f3;border-radius:6px;padding:6px 13px;cursor:pointer;white-space:nowrap}
+.bar button:hover{background:#233854;color:white}
+.bar button:disabled{opacity:.45;cursor:default}.bar button:disabled:hover{background:transparent}
+.bar button[hidden]{display:none}
+#show-guide.on{background:#233854;border-color:#4a6a91;color:white}
+#save{background:var(--blue);border-color:var(--blue);color:white}#save:hover{background:#1d58cf}#save:disabled:hover{background:var(--blue)}
+#end{color:#ffb4aa;border-color:#5b3a46}#end:hover{background:#3a2430;color:#ffd0c9}
+.sep{width:1px;height:20px;background:#2c4466;margin:0 2px}
+/* NPU 任务条 */
+#npu-tasks{flex-shrink:0;display:flex;align-items:center;gap:10px;padding:5px 16px;background:#eaf1ff;border-bottom:1px solid #d6e2f6;font-size:12px;color:#33557f}
+#npu-tasks[hidden]{display:none}
+#npu-tasks::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--blue);flex-shrink:0}
+#cancel-npu-task{border:1px solid #c3d3ec;background:white;border-radius:5px;padding:1px 9px;font-size:12px;cursor:pointer;color:#33557f}
+/* 主体：Notebook + 导学侧栏 */
+.work{flex:1;min-height:0;display:flex;position:relative}
+#notebook{flex:1;min-width:0;border:0;display:block;height:100%;background:white}
+#course-guide{width:380px;flex-shrink:0;background:white;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#course-guide[hidden]{display:none}
+.g-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.g-head h2{margin:0;font-size:14px}
+.g-close{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:5px}.g-close:hover{background:#f0f3f8;color:var(--ink)}
+.g-body{flex:1;min-height:0;overflow:auto;padding:14px 16px 20px}
+.g-intro{margin:0 0 10px;color:#33445c}
+.g-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.g-meta span{font-size:12px;background:#f2f5fa;color:#4a5b73;border-radius:4px;padding:2px 8px}
+.g-sec{margin-top:16px}.g-sec h3{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:1px;margin:0 0 8px}
+.goals{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.goals li{position:relative;padding-left:20px}
+.goals li::before{content:"";position:absolute;left:2px;top:6px;width:9px;height:5px;border-left:2px solid var(--blue);border-bottom:2px solid var(--blue);transform:rotate(-45deg)}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 32px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#eaf1ff;color:var(--blue);font-size:12px;font-weight:600;display:grid;place-items:center}
+.steps li::after{content:"";position:absolute;left:10.5px;top:24px;bottom:2px;width:1px;background:#dfe7f3}
+.steps li:last-child{padding-bottom:0}.steps li:last-child::after{display:none}
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:t}
+.tasks li{counter-increment:t;border:1px solid var(--line);border-radius:8px;padding:8px 10px 8px 34px;position:relative;background:#fbfcfe}
+.tasks li::before{content:counter(t,decimal-leading-zero);position:absolute;left:0;top:8px;width:30px;text-align:center;font-size:11px;font-weight:600;color:#8aa0bd}
+.g-submit{margin-top:16px;padding:10px 12px;border-radius:8px;background:#f5f8fd;color:#41566f;font-size:12px}
+.g-empty{color:var(--muted)}
+/* 提示 */
+#message{position:fixed;top:64px;left:50%;transform:translateX(-50%);max-width:90%;padding:10px 18px;background:#fff3d9;border:1px solid #e6bc72;border-radius:7px;box-shadow:0 4px 20px #10203018;z-index:5}
+#message[hidden]{display:none}
+@media(max-width:1100px){ #course-guide{position:absolute;right:0;top:0;bottom:0;box-shadow:-8px 0 24px #10233f1f;z-index:3;width:min(380px,92vw)}}
+@media(max-width:760px){.bar{height:auto;flex-wrap:wrap;padding:8px 10px;gap:8px}.info{flex-basis:100%;order:-1}.divider{display:none}#name{max-width:none}.actions{flex-wrap:wrap}}
+.notes{margin:0;padding-left:18px}.notes li{margin:0 0 9px;line-height:1.8;overflow-wrap:anywhere}
+
+.resource-monitor{flex-shrink:0;display:grid;grid-template-columns:150px repeat(4,minmax(0,1fr));gap:0;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;align-items:center}
+.resource-scope{padding-right:14px;display:grid;gap:3px}.resource-scope strong{font-size:13px;color:#243b58}.resource-scope small{font-size:11px;color:#71829a;line-height:1.5}
+.resource-cell{padding:0 18px;border-left:1px solid #e7edf5;min-width:0;text-align:center}.resource-label{font-size:11px;color:#71829a}.resource-value{font-size:20px;font-weight:650;color:#1c3656;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums}.resource-value.unavailable{font-size:13px;color:#8a98aa}
+.resource-track{height:3px;background:#edf2f8;border-radius:5px;overflow:hidden;margin:2px auto 0;max-width:190px}.resource-fill{height:100%;width:0;background:#3478ee;transition:width .3s;border-radius:5px}.resource-fill.high{background:#d89421}
+.resource-monitor[data-state="unavailable"] .resource-scope small{color:#986b29}
+@media(max-width:900px){.resource-monitor{grid-template-columns:repeat(4,minmax(0,1fr));padding:8px 12px}.resource-scope{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 0 6px}.resource-cell{padding:0 8px}.resource-cell:nth-child(2){border-left:0}.resource-value{font-size:17px}}
+@media(max-width:520px){.resource-monitor{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}.resource-cell:nth-child(4){border-left:0}.resource-scope small{max-width:65%;text-align:right}.resource-value{font-size:16px}}
+
+.learning-progress{padding:13px;margin-bottom:18px;border:1px solid #d8e5f7;border-radius:10px;background:#f7faff}.learning-head{display:flex;justify-content:space-between;align-items:center}.learning-self{font-size:10px;color:#6e8098;background:#eaf0f8;border-radius:4px;padding:2px 5px}.learning-count{font-size:25px;font-weight:650;color:#2467eb;margin:7px 0}.learning-count small{font-size:12px;font-weight:400;color:#6d7e94;margin-left:6px}.learning-progress progress{display:block;width:100%;height:7px;accent-color:#2467eb}.learning-hint{font-size:11px;line-height:1.7;color:#75859b;margin:8px 0}.learning-progress fieldset{border:0;margin:0;padding:0;min-width:0}.learning-step{display:flex;gap:8px;align-items:flex-start;padding:7px 0;font-size:12px;line-height:1.7;color:#344c6b;cursor:pointer}.learning-step input{margin-top:4px;accent-color:#2467eb;flex-shrink:0}.learning-status{font-size:11px;line-height:1.6;color:#607796;margin:8px 0}.learning-progress button{width:100%;font-size:12px}.learning-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+
+.resource-monitor{gap:10px;padding:12px 18px;background:#f5f8fd;border-bottom:1px solid #e2eaf5;grid-template-columns:145px repeat(4,minmax(0,1fr))}.resource-scope strong{font-size:14px;letter-spacing:.3px}.resource-scope small{font-size:10px;line-height:1.8}.resource-cell{border:1px solid #dfE8f5;border-radius:10px;padding:8px 14px 10px;background:white;box-shadow:0 2px 5px #14365d03}.resource-label{font-size:11px;letter-spacing:.3px}.resource-value{font-size:23px;line-height:1.65;letter-spacing:-.4px}.resource-track{max-width:none;height:4px;margin-top:3px}.resource-cell:nth-child(2){background:linear-gradient(140deg,#f5f9ff,#fff);border-color:#dce8fa}.resource-cell:nth-child(3){background:linear-gradient(140deg,#f1fbf8,#fff);border-color:#d7eee7}.resource-cell:nth-child(3) .resource-value{color:#26765f}.resource-cell:nth-child(3) .resource-fill{background:#3b9e83}.resource-cell:nth-child(4){background:linear-gradient(140deg,#f7f5ff,#fff);border-color:#e5dff6}.resource-cell:nth-child(4) .resource-value{color:#7053b3}.resource-cell:nth-child(4) .resource-fill{background:#8b6ac7}.resource-cell:nth-child(5) .resource-value{font-size:19px;line-height:2}.resource-cell .resource-fill.high{background:#d89421}
+@media(max-width:1000px){.resource-monitor{grid-template-columns:repeat(4,minmax(0,1fr));padding:9px 12px}.resource-scope{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:0}.resource-cell{padding:6px 9px 9px}.resource-value{font-size:20px}.resource-cell:nth-child(5) .resource-value{font-size:16px;line-height:2.1}}
+@media(max-width:560px){.resource-monitor{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.resource-cell{border:1px solid #e0e8f4!important}.resource-scope small{max-width:65%;text-align:right}}
+</style></head><body>
+<header class="bar"><a class="back" href="/">← 工作台</a><span class="divider"></span><div class="info"><h1 id="name">实验工作区</h1><span id="status" role="status" aria-live="polite">正在连接自己的实验实例…</span></div><div class="actions"><button id="show-guide" hidden>实验导学</button><button id="open-training" hidden>打开从零训练课程</button><button id="open-inference" hidden>02 自训模型推理</button><span class="sep"></span><button id="save" disabled>保存实验</button><button id="end" disabled>结束实验</button></div></header>
+
+<section id="resource-monitor" class="resource-monitor" data-state="loading" aria-label="实验过程整机资源监测">
+ <div class="resource-scope"><strong>整机资源</strong><small id="resource-status">等待采样 · 每 2 秒刷新</small></div>
+ <div class="resource-cell"><div class="resource-label">CPU 利用率</div><div id="resource-cpu" class="resource-value unavailable">—</div><div class="resource-track" aria-hidden="true"><div id="resource-cpu-bar" class="resource-fill"></div></div></div>
+ <div class="resource-cell"><div class="resource-label">内存利用率</div><div id="resource-memory" class="resource-value unavailable">—</div><div class="resource-track" aria-hidden="true"><div id="resource-memory-bar" class="resource-fill"></div></div></div>
+ <div class="resource-cell"><div class="resource-label">NPU 利用率</div><div id="resource-npu" class="resource-value unavailable">—</div><div class="resource-track" aria-hidden="true"><div id="resource-npu-bar" class="resource-fill"></div></div></div>
+ <div class="resource-cell"><div class="resource-label">已用内存 / 总内存</div><div id="resource-capacity" class="resource-value unavailable">—</div></div>
+</section>
+
+<div id="npu-tasks" hidden><span id="npu-task-status" role="status"></span><button id="cancel-npu-task" hidden>取消计算任务</button></div>
+<div class="work"><iframe id="notebook" title="个人实验 Notebook"></iframe><aside id="course-guide" hidden aria-label="实验导学"><div class="g-head"><h2>实验导学</h2><button class="g-close" id="close-guide" title="收起导学" aria-label="收起导学">×</button></div><div class="g-body" id="guide-body"></div></aside></div>
+<div id="message" role="alert" hidden></div>
+<script>
+{% include "course_guides.html" %}
+const ident='{{ ident }}',frame=document.querySelector('#notebook'),saveButton=document.querySelector('#save'),endButton=document.querySelector('#end');
+let project,busy=false,ready=false,loaded=false,currentNpuTask=null;
+const $=s=>document.querySelector(s);
+function note(text){$('#message').textContent=text;$('#message').hidden=!text}
+function stamp(t){return t?new Date(t*1000).toLocaleString():'尚未保存'}
+function lock(value){busy=value;frame.style.pointerEvents=value?'none':'';saveButton.disabled=value||!ready;endButton.disabled=value||!project||['starting','stopped','stopping','error'].includes(project.status)}
+function deadline(promise,ms){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('保存响应超时，请检查连接后重试；当前实验未结束')),ms);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)})})}
+async function api(path,data){const cookie=document.cookie.split('; ').find(s=>s.startsWith('edge_xsrf='));const r=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:{'Content-Type':'application/json','X-XSRFToken':decodeURIComponent((cookie||'=').split('=').slice(1).join('='))},body:data===undefined?undefined:JSON.stringify(data)});if(r.status===401){location.href='/login';throw Error('请重新登录')}const value=await r.json();if(!r.ok)throw Error(value.error||'请求失败');return value}
+function contexts(app){const all=[];for(const widget of app.shell.widgets('main'))if(widget.context&&!all.includes(widget.context))all.push(widget.context);return all}
+const trainingEntries=new Set(['从零训练.ipynb','车辆从零训练（增强版）.ipynb','01-从零实现与训练.ipynb']);
+const inferenceEntries=new Set(['02-加载自训模型并推理.ipynb','离线推理实训.ipynb','离线推理实训-NPU增强版.ipynb']);
+const escapeGuide=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let guideInitialized=false,guideKey='';
+function setGuide(open){$('#course-guide').hidden=!open;$('#show-guide').classList.toggle('on',open);$('#show-guide').setAttribute('aria-expanded',String(open))}
+function updateGuide(){const base=project?.experiment_info;const e=base?{...base,...COURSE_GUIDES[base.key]}:null;const list=v=>Array.isArray(v)?v.filter(Boolean):[];
+ const has=!!e&&!!(e.detail||list(e.objectives).length||list(e.steps).length||list(e.tasks).length);$('#show-guide').hidden=!has;if(!has){setGuide(false);return}
+ const offline=e.course_mode==='offline_inference';
+ const key=JSON.stringify([e.detail,e.objectives,e.steps,e.tasks,e.backend,e.duration_minutes,e.verification_label,e.guide_revision]);if(key===guideKey)return;guideKey=key;
+ const sec=(title,arr,cls)=>arr.length?'<div class="g-sec"><h3>'+title+'</h3><ol class="'+cls+'">'+arr.map(t=>'<li>'+escapeGuide(t)+'</li>').join('')+'</ol></div>':'';
+ const meta=[e.backend,Number.isFinite(e.duration_minutes)?'约 '+e.duration_minutes+' 分钟':null,e.verification_label].filter(Boolean).map(t=>'<span>'+escapeGuide(t)+'</span>').join('');
+ $('#guide-body').innerHTML='<section id="learning-progress" class="learning-progress" aria-label="实验步骤完成进度"></section>'+(e.detail?'<p class="g-intro">'+escapeGuide(e.detail)+'</p>':'')+(meta?'<div class="g-meta">'+meta+'</div>':'')+
+  sec('学习目标',list(e.objectives),'goals')+sec('实验原理',list(e.principles),'notes')+
+  sec('输入与输出',list(e.inputs_outputs),'notes')+sec('操作步骤',list(e.steps),'steps')+
+  sec('关键参数',list(e.parameters),'notes')+sec('结果解读',list(e.result_notes),'notes')+
+  sec(e.guide_revision?'对比练习':'实验任务',list(e.tasks),'tasks')+
+  sec('常见问题',list(e.troubleshooting),'notes')+sec('提交内容',list(e.deliverables),'notes')+
+  '<div class="g-submit">'+(offline?'完成后提交 Notebook、参数对比、结果图或结构化输出，以及错误案例分析。':'完成后保留 Notebook 中的代码、输出和结果文件。')+'记得点击右上角“保存实验”。</div>';
+ if(!guideInitialized){setGuide(true);guideInitialized=true}}
+$('#show-guide').onclick=()=>setGuide($('#course-guide').hidden);
+$('#close-guide').onclick=()=>setGuide(false);
+function validCourseEntry(entry,allowed){if(typeof entry!=='string')return false;if(allowed.has(entry))return true;const match=entry.match(/^课程更新\/版本[1-9][0-9]{0,3}-[a-f0-9]{8}\/([^/]+)$/);return !!match&&allowed.has(match[1])}
+async function openCourse(field,allowed){try{const entry=project?.experiment_info?.[field];if(!validCourseEntry(entry,allowed))throw Error('课程入口无效');const app=frame.contentWindow.jupyterapp;if(!app?.commands)throw Error('Notebook 尚未就绪，请稍后打开');await app.restored;await app.commands.execute('docmanager:open',{path:entry,factory:'Notebook'})}catch(error){note(error.message)}}
+$('#open-training').onclick=()=>openCourse('training_entry',trainingEntries);
+$('#open-inference').onclick=()=>openCourse('inference_entry',inferenceEntries);
+async function submitDocuments(){
+ const app=frame.contentWindow.jupyterapp;if(!app)throw Error('Notebook 尚未就绪，请稍后保存');
+ await deadline(app.restored,30000);const all=contexts(app);
+ for(const context of all){await deadline(context.ready,30000);if(context.model.dirty)await deadline(context.save(),60000)}
+ if(all.some(c=>c.model.dirty))throw Error('文档仍有未保存的修改，请重试；当前实验未结束');
+ return app.shell.currentWidget?.context?.path||all[0]?.path||project.resume_document;
+}
+let learningRecord=null,learningFile=null,learningLoading=false,learningLoaded=false,learningError='',learningSignature='',learningWrite=Promise.resolve(),learningRevision=0,learningStoredRevision=0;
+function learningSteps(){
+ const base=project?.experiment_info||{},e={...base,...COURSE_GUIDES[base.key]};
+ const steps=Array.isArray(e.steps)&&e.steps.length?e.steps:['阅读实验说明，明确本次目标','按顺序运行示例并检查输出','完成练习或参数对比','整理结果和实验记录'];
+ return steps.map((text,i)=>{let hash=2166136261;for(const ch of text)hash=Math.imul(hash^ch.codePointAt(0),16777619);return {id:'step-'+i+'-'+(hash>>>0).toString(16),text}});
+}
+function isLearningRecord(value){return value?.app==='edge-lab-learning-progress'&&value.version===1&&value.project===ident&&value.checked&&typeof value.checked==='object'&&!Array.isArray(value.checked)}
+function learningComplete(){return !!learningRecord?.completion_requested&&Number(project?.last_saved||0)>Number(learningRecord.required_save_after||0)}
+function renderLearningProgress(){
+ const node=document.querySelector('#learning-progress');if(!node)return;
+ const steps=learningSteps(),count=steps.filter(s=>learningRecord?.checked[s.id]===true).length;
+ const complete=count===steps.length&&learningComplete();
+ const signature=JSON.stringify([steps,learningRecord,learningLoaded,learningLoading,learningError,learningStoredRevision,learningRevision,complete,busy,ready,project?.status]);
+ if(signature===learningSignature&&node.innerHTML)return;learningSignature=signature;
+ const status=learningError?'进度暂未保存：'+learningError:complete?'已完成 · 实验与进度已确认保存':!learningLoaded?'正在读取进度…':learningStoredRevision<learningRevision?'正在记录步骤…':count===steps.length?'步骤已勾选完，请保存并标记完成':'步骤已记录；保存实验后确认落盘';
+ node.innerHTML='<div class="learning-head"><strong>实验完成度</strong><span class="learning-self">学生自评</span></div>'+
+  '<div class="learning-count">'+Math.round(count/steps.length*100)+'% <small>'+count+' / '+steps.length+' 步</small></div>'+
+  '<progress max="'+steps.length+'" value="'+count+'" aria-label="已勾选 '+count+' 步，共 '+steps.length+' 步"></progress>'+
+  '<p class="learning-hint">按实际操作勾选步骤。此进度用于自查，不代表系统自动评分。</p>'+
+  '<fieldset '+(!learningLoaded||busy?'disabled':'')+'><legend class="learning-sr">实验步骤清单</legend>'+steps.map(s=>'<label class="learning-step"><input type="checkbox" data-learning-step="'+s.id+'" '+(learningRecord?.checked[s.id]===true?'checked':'')+'><span>'+escapeGuide(s.text)+'</span></label>').join('')+'</fieldset>'+
+  '<div class="learning-status" role="status">'+escapeGuide(status)+'</div>'+
+  '<button type="button" id="learning-complete" '+(!learningLoaded||count!==steps.length||busy||!ready||complete?'disabled':'')+'>'+(complete?'实验已完成':'保存并标记完成')+'</button>';
+}
+async function learningContents(name,content){
+ const cookie=document.cookie.split('; ').find(s=>s.startsWith('edge_xsrf='));
+ const options={method:content===undefined?'GET':'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json','X-XSRFToken':decodeURIComponent((cookie||'=').split('=').slice(1).join('='))}};
+ if(content!==undefined)options.body=JSON.stringify({type:'file',format:'text',content:JSON.stringify(content,null,2)});
+ const response=await fetch('/notebook/'+ident+'/api/contents/'+encodeURIComponent(name)+'?format=text',options);
+ if(!response.ok){const error=Error(response.status===403?'没有文件访问权限':response.status===404?'文件不存在':'进度存储暂不可用');error.status=response.status;throw error}
+ return response.json();
+}
+async function loadLearningProgress(){
+ if(learningLoaded||learningLoading||project?.status!=='running')return;
+ learningLoading=true;learningError='';renderLearningProgress();
+ try{
+  for(let i=0;i<10;i++){
+   const name=i===0?'实验完成进度.json':'实验完成进度（平台'+i+'）.json';
+   try{
+    const file=await learningContents(name);let data;try{data=JSON.parse(file.content)}catch(_){continue}
+    if(!isLearningRecord(data))continue;learningFile=name;learningRecord=data;break;
+   }catch(error){if(error.status!==404)throw error;
+    learningFile=name;learningRecord={app:'edge-lab-learning-progress',version:1,project:ident,checked:{},completion_requested:false};break}
+  }
+  if(!learningRecord)throw Error('已有同名文件，未覆盖学生文件');learningLoaded=true;
+ }catch(error){learningError=error.message}
+ finally{learningLoading=false;learningSignature='';renderLearningProgress()}
+}
+function persistLearningProgress(){
+ if(!learningLoaded||!learningRecord)return Promise.resolve();
+ const revision=learningRevision,record=JSON.parse(JSON.stringify(learningRecord)),file=learningFile;
+ const promise=learningWrite.catch(()=>{}).then(async()=>{
+  // Respect files replaced outside this page; never overwrite unrelated work.
+  try{const existing=await learningContents(file);let value;try{value=JSON.parse(existing.content)}catch(_){throw Error('进度文件已被修改，保留原文件，请重新进入实验')}
+   if(!isLearningRecord(value))throw Error('进度文件不是平台记录，已保留原文件');
+  }catch(error){if(error.status!==404)throw error}
+  await learningContents(file,record);learningStoredRevision=Math.max(learningStoredRevision,revision);learningError='';
+ }).catch(error=>{learningError=error.message;throw error}).finally(()=>{learningSignature='';renderLearningProgress()});
+ learningWrite=promise;return promise;
+}
+function changedLearningStep(id,checked){
+ if(!learningLoaded||!learningSteps().some(s=>s.id===id))return;
+ learningRecord.checked[id]=checked;learningRecord.completion_requested=false;learningRecord.updated_at=new Date().toISOString();learningRevision++;learningError='';
+ renderLearningProgress();persistLearningProgress().catch(()=>{});
+}
+document.querySelector('#guide-body').addEventListener('change',event=>{const id=event.target?.dataset?.learningStep;if(id)changedLearningStep(id,event.target.checked)});
+document.querySelector('#guide-body').addEventListener('click',async event=>{
+ if(event.target?.id!=='learning-complete'||!learningLoaded||busy)return;
+ if(!learningSteps().every(s=>learningRecord.checked[s.id]===true))return;
+ await saveExperiment(false,true);
+});
+
+async function saveExperiment(ending=false,markComplete=false){
+ if(busy)return;lock(true);renderLearningProgress();note('');
+ try{
+  if(ending&&project.status==='queued'){await api('project/'+ident+'/stop',{});location.href='/';return}
+  $('#status').textContent='正在保存实验文档和结果，请稍候…';
+  const document=await submitDocuments();
+  if(markComplete){
+   if(!learningLoaded||!learningSteps().every(s=>learningRecord.checked[s.id]===true))throw Error('请先完成并勾选全部步骤');
+   const latest=await api('state');const own=latest.projects.find(p=>p.id===ident);if(!own)throw Error('实验实例不存在');
+   learningRecord.completion_requested=true;learningRecord.required_save_after=Number(own.last_saved||0);learningRecord.updated_at=new Date().toISOString();learningRevision++;
+  }
+  await persistLearningProgress();
+  const result=await api('project/'+ident+(ending?'/end':'/save'),{document});
+  if(ending){location.href='/';return}
+  if(!result.durable)throw Error('保存尚未确认落盘，请重试');
+  project.last_saved=result.saved_at;$('#status').textContent='已保存到数据盘 · '+stamp(result.saved_at);
+ }catch(error){note(error.message);$('#status').textContent=ending?'结束操作尚未确认，请检查当前状态':'保存尚未确认，请检查连接后重试'}finally{lock(false);renderLearningProgress()}
+}
+async function updateNpuTasks(){
+ try{
+  $('#npu-tasks').hidden=!project?.npu;if(!project?.npu)return;
+  const state=await api('npu-jobs');const projectJobs=state.jobs.filter(j=>j.project===ident&&['queued','running'].includes(j.status));
+  const kernel=frame.contentWindow.jupyterapp?.shell?.currentWidget?.sessionContext?.session?.kernel?.id;
+  const jobs=kernel?projectJobs.filter(j=>j.kernel===kernel):projectJobs;
+  const running=jobs.find(j=>j.status==='running');currentNpuTask=kernel?(running||jobs[0]||null):null;
+  const managed=kernel&&state.managed_kernels?.some(k=>k.project===ident&&k.kernel===kernel);
+  $('#cancel-npu-task').hidden=!currentNpuTask;
+  $('#npu-task-status').textContent=running?(running.cancel_requested?'正在停止 NPU 任务，等待运算同步…':'NPU 任务运行中 · 不同账号可按实际可用资源并行'):jobs.length?'NPU 任务排队中：'+(jobs[0].reason||'等待实际可用资源')+' · Notebook 可继续编辑，资源可用后自动运行':managed?'当前没有 NPU 计算任务 · 资源充足时可与其他账号并行运行':'当前内核尚未接入任务调度；平台将在空闲时接入，不中断当前计算';
+ }catch(error){$('#npu-task-status').textContent='NPU 任务状态暂时不可用：'+error.message}
+}
+$('#cancel-npu-task').onclick=async()=>{try{if(currentNpuTask)await api('npu-jobs/cancel',{id:currentNpuTask.id});await updateNpuTasks()}catch(error){note(error.message)}};
+
+let resourceRequestActive=false,resourceSample=null,resourceSampleChangedAt=0;
+function renderResources(device,failed=false){
+ const box=document.querySelector('#resource-monitor');
+ const value=(id,text,available)=>{const el=document.querySelector(id);el.textContent=text;el.classList.toggle('unavailable',!available)};
+ const percent=(id,input)=>{const valid=Number.isFinite(input)&&input>=0&&input<=100;
+  value('#resource-'+id,valid?input.toFixed(1)+'%':'暂不可用',valid);
+  const bar=document.querySelector('#resource-'+id+'-bar');bar.style.width=valid?input+'%':'0%';bar.classList.toggle('high',valid&&input>=85);
+ };
+ const now=Date.now();
+ if(device&&Number.isFinite(device.sampled_at)&&device.sampled_at!==resourceSample){resourceSample=device.sampled_at;resourceSampleChangedAt=now}
+ const stale=!!device&&resourceSampleChangedAt>0&&now-resourceSampleChangedAt>15000;
+ const d=failed||stale?{}:(device||{});
+ percent('cpu',d.cpu_percent);percent('npu',d.npu_percent);
+ const memoryValid=Number.isFinite(d.memory_total)&&d.memory_total>0&&Number.isFinite(d.memory_used)&&d.memory_used>=0&&d.memory_used<=d.memory_total;
+ percent('memory',memoryValid?d.memory_used/d.memory_total*100:null);
+ value('#resource-capacity',memoryValid?(d.memory_used/2**30).toFixed(1)+' / '+(d.memory_total/2**30).toFixed(1)+' GB':'暂不可用',memoryValid);
+ box.dataset.state=failed||stale||!device?'unavailable':'ready';
+ document.querySelector('#resource-status').textContent=failed?'连接中断，正在重试':stale?'采样未更新，正在重试':!device?'等待采样 · 每 2 秒刷新':'每 2 秒刷新 · '+new Date(now).toLocaleTimeString('zh-CN',{hour12:false});
+ box.title='整块开发板的资源占用，包含其他账号与系统进程；界面每 2 秒刷新，数值按设备监测周期采样。容量按 1024³ 字节换算。';
+}
+async function refreshResources(){
+ if(resourceRequestActive)return;resourceRequestActive=true;
+ const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),7000);
+ try{const response=await fetch('/api/state',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error('Resource status unavailable');const state=await response.json();
+  if(!state.device)throw Error('Resource sample missing');renderResources(state.device);
+ }catch(error){renderResources(null,true)}
+ finally{clearTimeout(timeout);resourceRequestActive=false}
+}
+
+async function update(){
+ try{
+  const state=await api('state');renderResources(state.device);project=state.projects.find(p=>p.id===ident);if(!project)throw Error('该账号没有此实验实例');
+  $('#name').textContent=project.name;$('#name').title=project.name;document.title=project.name+' · 实验工作区';
+  updateGuide();renderLearningProgress();loadLearningProgress();
+  updateNpuTasks();
+  if(project.status==='running'){
+   $('#open-training').hidden=project.experiment_info?.course_mode==='offline_inference'||!validCourseEntry(project.experiment_info?.training_entry,trainingEntries);
+   $('#open-training').textContent=validCourseEntry(project.experiment_info?.inference_entry,inferenceEntries)?(project.experiment_info?.course_update_available?'01 新版从零训练':'01 从零训练'):'打开从零训练课程';
+   $('#open-inference').hidden=!validCourseEntry(project.experiment_info?.inference_entry,inferenceEntries);
+   $('#open-inference').textContent=project.experiment_info?.course_mode==='offline_inference'?'打开实验 Notebook':'02 自训模型推理';
+   if(!loaded){const url=project.resume_url||('/notebook/'+ident+'/lab/tree/main.ipynb');if(!url.startsWith('/notebook/'+ident+'/'))throw Error('实验地址无效');frame.src=url;loaded=true}
+   const app=frame.contentWindow.jupyterapp;
+   ready=!!app&&!!app.shell;if(ready)await app.restored;
+   if(!busy)$('#status').textContent=(ready?'运行中':'Notebook 准备中')+' · 最近保存 '+stamp(project.last_saved)+(project.experiment_info?.course_update_available?' · 新版课程已提供，旧进度保留':'');
+  }else{ready=false;if(!busy)$('#status').textContent=project.reason||({queued:'正在排队，资源可用后启动',starting:'正在准备实验环境',stopped:'实验已结束，已保存文件可从工作台再次打开',error:'实验启动失败',stopping:'正在结束实验'}[project.status]||project.status)}
+  if(!busy)lock(false);renderLearningProgress();
+ }catch(error){ready=false;note('连接暂时不可用：'+error.message);if(!busy)lock(false)}
+}
+saveButton.onclick=()=>saveExperiment(false);endButton.onclick=()=>saveExperiment(true);
+window.addEventListener('beforeunload',event=>{try{const app=frame.contentWindow.jupyterapp;if(busy||(app&&contexts(app).some(c=>c.model.dirty))){event.preventDefault();event.returnValue=''}}catch(_){}});
+frame.addEventListener('load',update);update();setInterval(update,5000);
+refreshResources();setInterval(refreshResources,2000);
+</script></body></html>

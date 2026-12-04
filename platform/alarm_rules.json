@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "levels": {"0": "紧急", "1": "严重", "2": "一般"},
+  "temperature_policy": {"major_celsius": 85, "critical_celsius": 95},
+  "rules": {
+    "80E3A203": {
+      "level": 1,
+      "name": "芯片电流监测异常",
+      "object": "NPU 0 / LPM",
+      "basis": "参照华为 OM SDK 同类故障 000E000F：严重",
+      "reference": "https://github.com/Ascend/OMSDK/blob/c65fd294c1894b90fee1854d44d86860c068b867/src/om-web/public/config/all_alarm_for_manager.json",
+      "suggestion": "检查板卡传感器配置与配套驱动、固件，结合厂家对该板型的说明核实。电流监测异常与实际过流应分别诊断。"
+    },
+    "80E20207": {
+      "level": 1,
+      "name": "NPU 温度超过驱动告警门限",
+      "object": "NPU 0 / 温度传感器",
+      "basis": "参照华为 OM SDK 同类故障 000E000B：严重；平台温度规则可上调等级",
+      "reference": "https://github.com/Ascend/OMSDK/blob/c65fd294c1894b90fee1854d44d86860c068b867/src/om-web/public/config/all_alarm_for_manager.json",
+      "suggestion": "检查风扇、散热器接触与通风，由实验人员根据实测温度安排操作。平台保留告警提示，实验启动按资源占用情况调度。"
+    },
+    "80F18003": {
+      "level": 1,
+      "name": "DDRA 内部配置异常",
+      "object": "NPU 0 / DDRA",
+      "basis": "平台规则 v1：内存控制相关配置异常保守列为严重；厂商原始等级待核实",
+      "reference": null,
+      "suggestion": "保存故障码与系统日志，检查板型对应的固件和驱动组合，向板卡厂家核实配置异常。避免未经验证地改写固件或 EEPROM。"
+    }
+  }
+}

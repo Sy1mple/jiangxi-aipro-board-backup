@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "check": "admin_and_two_students_login",
+      "status": "PASS"
+    },
+    {
+      "check": "three_simultaneous_cpu_notebooks",
+      "status": "PASS",
+      "projects": {
+        "HwHiAiUser": "f47b42d0f044d7d9",
+        "student01": "164aa2551138d48a",
+        "student02": "b4ee0374d12d387b"
+      }
+    },
+    {
+      "check": "student_account_permissions_and_cross_user_isolation",
+      "status": "PASS"
+    },
+    {
+      "check": "three_accounts_execute_in_parallel",
+      "status": "PASS"
+    },
+    {
+      "check": "both_students_durable_save_end_resume_and_private_files",
+      "status": "PASS"
+    },
+    {
+      "check": "teacher_sees_two_students_partial_and_saved_completion",
+      "status": "PASS"
+    },
+    {
+      "check": "two_student_npu_notebooks_and_admin_cpu_simultaneously_running",
+      "status": "PASS"
+    },
+    {
+      "check": "two_students_real_npu_computation_overlap",
+      "status": "PASS",
+      "seconds": 4.28
+    },
+    {
+      "check": "resources_returned_students_and_saved_examples_retained",
+      "status": "PASS"
+    }
+  ],
+  "accounts": [
+    "student01",
+    "student02"
+  ],
+  "status": "PASS",
+  "scope": "Three-account API and real Jupyter execution checks; not exhaustive execution of all 45 courses or hardware/network configuration changes."
+}

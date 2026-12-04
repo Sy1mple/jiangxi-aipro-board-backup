@@ -1,0 +1,6 @@
+*.pem
+*.key
+.env
+*private*.json
+*.partial
+__pycache__/

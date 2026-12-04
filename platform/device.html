@@ -1,0 +1,92 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设备管理 · 教学实验平台</title><link rel="stylesheet" href="/assets/device.css">
+<style>
+:root{--bg:#f3f6fb;--ink:#18273f;--muted:#6f7f96;--line:#e4eaf2;--blue:#2467eb;--soft:#eaf1ff}
+body{background:var(--bg);color:var(--ink);font:13px/1.5 'Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif}
+header{background:#10233f;padding:0 3%;min-height:54px}
+.brand{display:flex;gap:10px;align-items:center;color:white;text-decoration:none;font-size:inherit}
+.brand .logo{width:32px;height:32px;border-radius:7px;background:#3278ff;display:grid;place-items:center;font-size:19px}
+.brand strong{display:block;font-size:17px;letter-spacing:1px;line-height:1.25}.brand .sub{font-size:9px;letter-spacing:2px;color:#a4b6d3;font-weight:400}
+nav{gap:4px}nav a{display:inline-block;padding:5px 11px;border-radius:6px;color:#dce6f3;font-size:13px}nav a:hover{background:#233854}
+nav a.active{background:#233854;color:white;border-bottom:0}#who{color:#a4b6d3;font-size:12px;margin-left:8px}
+main{max-width:1400px;margin:0 auto;padding:14px 20px 24px}
+.heading{margin-bottom:12px;align-items:baseline}.heading>div{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.heading h1{font-size:20px}.heading p{margin:0;font-size:12px}
+.heading>a{text-decoration:none;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}.heading>a:hover{border-color:var(--blue);color:var(--blue)}
+h2{font-size:14px;margin:0}
+.panel{border-color:var(--line);border-radius:9px;padding:0;margin-bottom:12px;overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);background:#fbfcff;min-height:40px}
+.panel-head h2{display:flex;align-items:center;gap:8px}.panel-head h2::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--blue)}
+.panel-head .button{padding:3px 10px;font-size:12px}
+.panel-body{padding:10px 14px}
+/* 顶部：IP 卡 + 关键指标 */
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;margin-bottom:12px}
+.address-card{margin:0;border-radius:9px;padding:14px 18px;background:linear-gradient(120deg,#132f57,#2563b8);box-shadow:none;align-items:center;gap:14px}
+.address-card>div:first-child{min-width:0}
+.eyebrow{font-size:12px}
+#current-ip{font-size:26px;line-height:1.2;margin:2px 0;overflow-wrap:anywhere}
+#address-caption{font-size:12px}
+.address-actions{gap:6px;justify-items:stretch;text-align:left;min-width:160px}
+.address-actions label{font-size:11px;opacity:.85}
+.address-actions select{margin-top:2px;padding:4px 8px;text-align:left;text-align-last:left;background:#ffffff1a;color:white;border-color:#ffffff40}
+.address-actions select option{color:var(--ink)}
+.address-actions .badge{justify-self:start;padding:1px 10px}
+#copy-address{padding:4px 10px;background:white;color:#1d4f96;border-color:white;font-weight:600}#copy-address:disabled{opacity:.5}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:white;border:1px solid var(--line);border-radius:9px;padding:10px 14px;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.kpi .k-label{font-size:12px;color:var(--muted)}.kpi .k-value{font-size:18px;font-weight:650;margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kpi .k-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 网络 */
+.columns{gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.columns .panel{margin-bottom:12px}
+.details{margin:0;gap:0;grid-template-columns:110px minmax(0,1fr)}
+.details dt,.details dd{padding:4px 0;border-bottom:1px dashed var(--line)}
+.details dt{color:var(--muted)}.details dd{font-weight:500}
+.hint{margin:8px 0 0;color:var(--muted);font-size:11px}
+#permission{margin:0 0 8px;padding:5px 10px;border-radius:6px;background:var(--soft);color:#41658b;font-size:12px}
+#network-form .grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#network-form label{font-size:12px;color:#42536b;margin-bottom:6px}
+#network-form input{margin-top:2px;padding:5px 9px}#network-form input:focus,select:focus{outline:2px solid #2467eb33;border-color:var(--blue)}
+#network-form small{margin-top:1px;font-size:11px}
+.form-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+.form-foot p{margin:0;font-size:11px;color:var(--muted)}.form-foot button{flex-shrink:0;padding:6px 14px}
+#pending-panel{border-color:#f2d28c}#pending-panel .panel-head{background:#fff9ea}#pending-panel .panel-head h2::before{background:#e0a100}
+#pending-text{margin:0 0 6px}#checks{list-style:none;padding:0;margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px}#checks li{padding:3px 8px;border-radius:5px;background:#f7f9fc}
+/* 设备与系统 */
+#system-info.details{grid-template-columns:repeat(3,96px minmax(0,1fr));column-gap:14px}
+.sys-more{margin-top:8px;border:1px solid var(--line);border-radius:7px;padding:0 12px}
+.sys-more summary{padding:5px 0;color:#536680;font-size:12px}.sys-more[open] summary{border-bottom:1px solid var(--line)}
+.sys-more .details{margin:4px 0 6px;grid-template-columns:repeat(2,140px minmax(0,1fr));column-gap:14px}
+#versions{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+#versions h3{font-size:13px;margin:0 0 6px}
+#versions .version-cards{margin:0 0 8px;gap:8px}
+#versions .version-card{background:#f7f9fe;padding:7px 12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#versions .version-value{font-size:15px;margin:0}#versions .version-caption{font-size:11px}
+#versions .version-table{font-size:12px}#versions .version-table th,#versions .version-table td{padding:4px 10px}
+#versions .version-source{display:none}#versions .version-raw{margin-top:8px;padding:4px 12px}
+.success,.error{margin:0 0 12px;padding:8px 14px}
+@media(max-width:1200px){.top{grid-template-columns:1fr}#system-info.details{grid-template-columns:repeat(2,96px minmax(0,1fr))}}
+@media(max-width:860px){.columns{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){header{padding:10px 4%}.address-card{flex-direction:column;align-items:stretch}#network-form .grid4,.sys-more .details{grid-template-columns:1fr}.form-foot{flex-direction:column;align-items:stretch}#system-info.details,.details{grid-template-columns:96px minmax(0,1fr)}}
+</style></head><body>
+<header><a class="brand" href="/"><span class="logo">▦</span><span><strong>边缘侧教学实验平台</strong><span class="sub">EDGE LEARNING LAB</span></span></a><nav><a href="/">实验工作台</a><a class="active" href="/device">设备管理</a><a href="/alarms">告警中心</a><span id="who"></span></nav></header>
+<main><div class="heading"><div><h1>设备管理</h1><p>查看设备信息和实际网络参数，便捷配置固定 IP。</p></div><a href="/">← 返回工作台</a></div>
+<div id="notice" role="status" hidden></div>
+<div class="top">
+<section class="address-card"><div><div class="eyebrow">当前设备 IP 地址</div><div id="current-ip">正在读取…</div><div id="address-caption"></div></div><div class="address-actions"><label>显示网卡<select id="nic" aria-label="选择网卡"></select></label><span id="link-state" class="badge"></span><button id="copy-address" disabled>复制访问地址</button></div></section>
+<div class="kpis" id="kpis">
+<div class="kpi"><div class="k-label">产品型号</div><div class="k-value" data-k="产品型号">—</div><div class="k-sub" data-k="操作系统"></div></div>
+<div class="kpi"><div class="k-label">NPU 算力</div><div class="k-value" data-k="NPU 算力">—</div><div class="k-sub" data-k="NPU 型号"></div></div>
+<div class="kpi"><div class="k-label">内存总容量</div><div class="k-value" data-k="内存总容量" data-first>—</div><div class="k-sub" data-k="内存类型"></div></div>
+<div class="kpi"><div class="k-label">运行时间</div><div class="k-value" data-k="运行时间">—</div><div class="k-sub" data-k="主机名"></div></div>
+</div>
+</div>
+<div class="columns"><section class="panel"><div class="panel-head"><h2>当前生效的网络参数</h2></div><div class="panel-body"><dl id="effective" class="details"></dl><p class="hint">显示系统正在使用的地址、路由和 DNS，不是尚未应用的填写值。</p></div></section>
+<section id="network" class="panel"><div class="panel-head"><h2>网络配置</h2><a class="button primary" href="/wifi">Wi-Fi 无线连接 →</a></div><div class="panel-body"><p id="permission" class="muted"></p><form id="network-form"><fieldset id="network-fields" disabled><div class="grid4"><label>设备 IP 地址<input id="net-ip" inputmode="decimal" placeholder="192.168.1.30" required></label><label>子网掩码<input id="net-mask" inputmode="decimal" placeholder="255.255.255.0 或 24" required></label><label>默认网关<input id="net-gateway" inputmode="decimal" placeholder="直连或无需默认路由时留空"></label><label>DNS 服务器<input id="net-dns" placeholder="多个地址用空格或逗号分隔；留空则不配置"></label></div><div class="form-foot"><p>应用后会短暂重连，请在 120 秒内从新 IP 确认保留，否则自动恢复原配置。新地址可能需要重新信任自签名证书。</p><button id="apply-network" class="primary" type="submit">应用并验证</button></div></fieldset></form></div></section></div>
+<section id="pending-panel" class="panel" hidden><div class="panel-head"><h2>网络变更检查</h2></div><div class="panel-body"><p id="pending-text"></p><ul id="checks"></ul><div class="actions"><a id="new-address" class="button" href="/device">打开新地址核验</a><button id="confirm-network" class="primary" disabled>确认保留新配置</button><button id="rollback-network">恢复原配置</button><a id="original-address" class="button" hidden>返回原地址</a></div></div></section>
+<section class="panel"><div class="panel-head"><h2>设备与系统</h2></div><div class="panel-body"><dl id="system-info" class="details"></dl><details class="sys-more"><summary>CPU 详细信息</summary><dl id="cpu-info" class="details"></dl></details><div id="versions"></div></div></section>
+</main><script src="/assets/version-info.js"></script><script src="/assets/device.js"></script>
+<script>
+(function(){const info=document.getElementById('system-info');if(!info)return;
+function sync(){const map={};const dts=info.querySelectorAll('dt');dts.forEach(dt=>{const dd=dt.nextElementSibling;if(dd)map[dt.textContent.trim()]=dd.textContent.trim()});
+document.querySelectorAll('#kpis [data-k]').forEach(el=>{let v=map[el.dataset.k];if(v===undefined)return;if(el.hasAttribute('data-first'))v=v.split(' · ')[0];if(el.textContent!==v){el.textContent=v;el.title=v}})}
+new MutationObserver(sync).observe(info,{childList:true,subtree:true,characterData:true});sync()})();
+</script>
+</body></html>
