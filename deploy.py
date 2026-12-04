@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Download and verify the private release package, prepare NVMe, and install."""
-import hashlib,json,os,pathlib,subprocess,urllib.request,urllib.parse,zipfile,sys
+import hashlib,json,os,pathlib,subprocess,urllib.request,urllib.parse,zipfile,sys,shutil
 REPO='Sy1mple/jiangxi-aipro-board-backup'
 def get(url):
  headers={'Accept':'application/octet-stream' if '/assets/' in url else 'application/vnd.github+json'}
@@ -41,6 +41,7 @@ def main():
  version=pathlib.Path('/usr/local/Ascend/ascend-toolkit/latest/version.cfg').read_text()
  if version!=manifest['toolkit_version_cfg']:raise RuntimeError('CANN version does not match verified package')
  subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name('prepare_nvme.py'))],check=True)
+ if shutil.disk_usage('/data').free<manifest.get('minimum_initial_free_bytes',100*1024**3):raise RuntimeError('Insufficient /data free space for download, extraction and runtime backup')
  base=pathlib.Path('/data/aipro-github-deploy-20261204');base.mkdir(exist_ok=True)
  support=manifest['support'];download(support,base/'support.zip')
  with zipfile.ZipFile(base/'support.zip') as z:
@@ -59,6 +60,7 @@ def main():
      while b:=f.read(4*1024*1024):out.write(b)
   assert temp.stat().st_size==row['bytes'] and sha(temp)==row['sha256'],'Payload integrity failed'
   temp.replace(target)
+  for part in row['parts']:(base/part['name']).unlink(missing_ok=True)
  os.environ.setdefault('HOME','/root')
  subprocess.run([sys.executable,str(base/'install.py'),'--replace-runtime'],check=True)
  print('DEPLOYMENT_COMPLETE: https://<board-IP>/')

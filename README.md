@@ -26,7 +26,7 @@ board-20261204 Release存放加密的系统文件、/data和/exchange分卷。�
 恢复私钥单独离线保存在操作者电脑，不上传此仓库。私钥丢失无法解密。恢复时按manifest顺序拼接各组分卷后，用OpenSSL CMS解密，再经zstd解压tar；先在空目录检查，避免直接覆盖运行系统。
 
 ```bash
-cat system.cms.part-* | openssl cms -decrypt -inform DER -inkey recovery-key.pem | zstd -d | tar -tf -
+cat system.cms.part-* | openssl cms -decrypt -binary -inform DER -inkey recovery-key.pem | zstd -d | tar -tf -
 ```
 
 **全部上传和回读校验完成前，不能认定GitHub备份完整。**
@@ -34,3 +34,5 @@ cat system.cms.part-* | openssl cms -decrypt -inform DER -inkey recovery-key.pem
 ## 验收范围
 
 视频和音频流使用内置合成输入；实体摄像头、麦克风与RTSP尚未验收。platform目录是可审阅源码，运行环境和模型见Release。源板学生账号及密钥只在加密备份中，未放入明文Git源码。
+
+Windows 恢复请使用 OpenSSL 的 `-binary -out archive.tar.zst` 写入文件，再解压；避免通过文本模式管道传输二进制。
