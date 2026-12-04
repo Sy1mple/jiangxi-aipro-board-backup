@@ -29,7 +29,6 @@ def sha(p):
 def main():
  if os.geteuid()!=0:raise RuntimeError('Use sudo --preserve-env=GITHUB_TOKEN python3 deploy.py')
  if pathlib.Path('/opt/edge-lab-platform/app.py').exists():raise RuntimeError('Existing platform detected; refusing to overwrite it')
- if not os.environ.get('GITHUB_TOKEN'):raise RuntimeError('Private repository requires GITHUB_TOKEN with repository read access')
  if os.uname().machine!='aarch64':raise RuntimeError('Only matching ARM64 OrangePi AIpro boards are supported')
  os_release=pathlib.Path('/etc/os-release').read_text()
  if 'ID=ubuntu' not in os_release or 'VERSION_ID="22.04"' not in os_release:raise RuntimeError('Ubuntu 22.04 required')

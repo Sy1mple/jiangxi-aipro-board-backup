@@ -1,18 +1,15 @@
 # 江西 AIpro 平台备份与部署
 
-私有仓库。平台默认45门课程、214个代码单元验收通过。
+公开仓库。平台默认45门课程、214个代码单元验收通过。
 
 ## 新板部署
 
 要求同型号 OrangePi AIpro Ascend310B1、Ubuntu22.04 ARM64、匹配 CANN8.0.0、驱动25.2.0。部署脚本先检查系统，再处理NVMe。新空白盘自动建立ext4与/data开机挂载；已存在单一ext4分区只挂载。系统盘、多个NVMe、未知签名或分区会停止，绝不强制擦除已有数据。已有平台拒绝覆盖。
 
-先克隆本私有仓库。用有本仓库只读权限的GitHub令牌授权Release下载（不要把令牌写进脚本、仓库或Shell历史）：
+先克隆本公开仓库。用有本仓库只读权限的GitHub令牌授权Release下载（不要把令牌写进脚本、仓库或Shell历史）：
 
 ```bash
-read -rsp 'GitHub token: ' GITHUB_TOKEN; echo
-export GITHUB_TOKEN
-sudo --preserve-env=GITHUB_TOKEN python3 deploy.py
-unset GITHUB_TOKEN
+sudo python3 deploy.py
 ```
 
 部署过程下载deploy-20261204 Release、逐分卷校验SHA256、还原完整离线安装包并安装，最后测试NPU和HTTPS。部署完成访问 https://目标板IP/；管理员HwHiAiUser，密码为该板系统密码。
@@ -29,7 +26,7 @@ board-20261204 Release存放加密的系统文件、/data和/exchange分卷。�
 cat system.cms.part-* | openssl cms -decrypt -binary -inform DER -inkey recovery-key.pem | zstd -d | tar -tf -
 ```
 
-**全部上传和回读校验完成前，不能认定GitHub备份完整。**
+**全部上传和回读校验完成前，不能认定GitHub备份完整。公开的整板备份分卷均已加密，恢复私钥不在仓库中。**
 
 ## 验收范围
 
